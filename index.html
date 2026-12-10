@@ -507,7 +507,7 @@ html,body{max-width:100%;overflow-x:hidden}
 
 <script>
 /* ===== CLOUD (Firebase): paste your config here. Leave apiKey empty to stay in local-only mode. ===== */
-window.FIREBASE_CONFIG = { apiKey: "AIzaSyBgl58_5eAd9ni8jilaZFcPAz6iu9BO21c", authDomain: "unlock-color.firebaseapp.com", projectId: "unlock-color", storageBucket: "unlock-color.firebasestorage.app", messagingSenderId: "362464520368", appId: "1:362464520368:web:85a1a5fef2e2ef5bcaf375" };
+window.FIREBASE_CONFIG = { apiKey: "AIzaSyBgl58_5eAd9ni8jilaZFcPAz6iu9BO21c", authDomain: "unlock-color.firebaseapp.com", projectId: "unlock-color", storageBucket: "unlock-color.firebasestorage.app", messagingSenderId: "362464520368", appId: "1:362464520368:web:85a1a5fef2e2ef5bcaf375", measurementId: "G-LNCC3NRTLY" };
 </script>
 <script>
 /* Legacy-browser support (iOS 9-12, old Android WebViews). Plain ES5 on purpose. */
@@ -4842,6 +4842,8 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
         loading = ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-firestore-compat.js"].reduce(function (p, f) { return p.then(function () { return loadScript(base + f); }); }, Promise.resolve()).then(function () {
             fb = window.firebase;
             fb.initializeApp(CFG);
+            /* Analytics is optional: loaded on its own so a blocker or old browser can never break login */
+            try { loadScript(base + "firebase-analytics-compat.js").then(function () { try { fb.analytics(); } catch (_) { } }, function () { }); } catch (_) { }
             auth = fb.auth();
             auth.onAuthStateChanged(function (u) { window.__ownerFb = !!(u && u.emailVerified && u.email && u.email.toLowerCase() === OWNER_EMAIL && u.providerData.some(function (d) { return d.providerId === "google.com"; })); if (window.ownerRefresh) window.ownerRefresh(); });
             auth.onAuthStateChanged(function (u) { window.__staffFb = false; if (window.ownerRefresh) window.ownerRefresh(); if (!u || !db) return; var uu = u.uid; db.doc("admins/" + uu).get().then(function (d) { if (auth.currentUser && auth.currentUser.uid === uu) { window.__staffFb = !!d.exists; if (window.ownerRefresh) window.ownerRefresh(); } }, function () { }); });
