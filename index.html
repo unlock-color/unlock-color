@@ -4850,9 +4850,37 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
             leave();
         say(X[0], (b.reason ? b.reason + "\n\n" : "") + t + "\n" + X[3], null);
     }
+    /* ---- Coin gifts from the owner: the owner page writes users/<uid>.gift = {coins, id, by}.
+       We credit it once (after the cloud progress was read, so it cannot be overwritten), then acknowledge it with giftAck. ---- */
+    var lastUD = null, gGot = "";
+    var GIFTTXT = { en: ["Gift", "You received {0} coins from the staff!"], de: ["Geschenk", "Du hast {0} Münzen vom Team bekommen!"], fr: ["Cadeau", "Tu as reçu {0} pièces de l'équipe !"], it: ["Regalo", "Hai ricevuto {0} monete dallo staff!"], es: ["Regalo", "¡Has recibido {0} monedas del equipo!"], pt: ["Presente", "Recebeste {0} moedas da equipa!"], nl: ["Cadeau", "Je hebt {0} munten van het team gekregen!"] };
+    function giftTry() {
+        var d = lastUD, g = d && d.gift;
+        if (!g || !uref || !uid || uid === "guest" || !progReady)
+            return;
+        var n = g.coins | 0, gid = String(g.id);
+        if (String(d.giftAck) === gid)
+            return;
+        if (gGot === gid || String(D.gAck) === gid) {
+            uref.update({ giftAck: g.id }).catch(noop);
+            return;
+        }
+        if (n < 1 || n > 1000000)
+            return;
+        gGot = gid;
+        D.gAck = gid;
+        addCoins(n);
+        uref.update({ giftAck: g.id }).catch(noop);
+        if ($("cmsg").classList.contains("hide")) {
+            var X = GIFTTXT[lang] || GIFTTXT[String(lang).split("-")[0]] || GIFTTXT.en;
+            say(X[0], X[1].replace("{0}", n), function () { });
+        }
+    }
     function handle(d) {
         if (activeBan(d) && !window.__ownerFb)
             return showBan(d);
+        lastUD = d;
+        giftTry();
         var w = d.warn;
         if (w && w.id !== d.warnAck && $("cmsg").classList.contains("hide"))
             say("Message from the staff", w.text || "Please follow the rules.", function () { if (uref)
@@ -5100,10 +5128,12 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
                 window.__skipAttach = true;
                 enter(localId);
                 C.progFlush();
+                giftTry();
             }
             else {
                 progReady = true;
                 C.progFlush();
+                giftTry();
             }
         }).catch(function () { progReady = false; });
     };
